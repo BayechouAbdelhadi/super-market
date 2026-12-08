@@ -4,6 +4,7 @@ import {
   type Arrival,
   type ArrivalPage,
   type ArrivalStats,
+  type CheckoutReservation,
   type Reservation,
   type ReservationPage,
   type ReservationStatus,
@@ -18,6 +19,7 @@ import {
   getArrivalPhase,
   isVisibleOnSite,
   maxReservable,
+  sortCheckoutReservations,
 } from "./domain";
 import { SupabaseArrivalRepository, SupabaseReservationRepository } from "./adapters/supabase-arrival-repository";
 
@@ -157,11 +159,13 @@ export function cancelOwnReservation(
 
 // ── Checkout (cashier, admin) ─────────────────────────────────────────
 
-export function getActiveReservationForCustomer(
+/** The customer's pending reservations, due ones first (see `sortCheckoutReservations`). */
+export async function getActiveReservationsForCustomer(
   customerId: string,
+  now: Date = new Date(),
   repo: IReservationRepository = defaultReservations
-): Promise<Reservation | null> {
-  return repo.findLatestActiveForCustomer(customerId);
+): Promise<CheckoutReservation[]> {
+  return sortCheckoutReservations(await repo.listActiveForCustomer(customerId, ARRIVALS_CONFIG.checkoutMaxReservations), now);
 }
 
 /** Collected, reminded, missed or cancelled by staff. Returns the updated reservation. */

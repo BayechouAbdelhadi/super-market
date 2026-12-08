@@ -29,6 +29,8 @@ export const ARRIVALS_CONFIG = {
   /** "Mes réservations" pagination. */
   customerReservationsPageSize: 10,
   customerReservationsMaxPageSize: 50,
+  /** Most pending reservations of one customer shown at the checkout. */
+  checkoutMaxReservations: 20,
 } as const;
 
 export const ARRIVAL_CATEGORY_LABELS: Record<ArrivalCategory, string> = {

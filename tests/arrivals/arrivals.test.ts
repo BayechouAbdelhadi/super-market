@@ -167,8 +167,8 @@ class MemoryReservationRepository implements IReservationRepository {
   async listForCustomer() {
     return { items: this.reservations, total: this.reservations.length };
   }
-  async findLatestActiveForCustomer() {
-    return null;
+  async listActiveForCustomer() {
+    return [];
   }
 }
 

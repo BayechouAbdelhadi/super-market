@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ShoppingBasket } from "lucide-react";
+import { BellRing, ShoppingBasket } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { isActiveReservation } from "@/lib/arrivals/domain";
-import type { Reservation } from "@/lib/arrivals/types";
+import type { CheckoutReservation, Reservation } from "@/lib/arrivals/types";
 import { ReservationActions } from "./ReservationActions";
 import { ReservationLines } from "./ReservationLines";
 import { ReservationStatusBadge } from "./ReservationStatusBadge";
@@ -12,29 +13,59 @@ import { ReservationTimeline } from "./ReservationTimeline";
 import { formatDateTime, formatDay } from "./format";
 
 /**
- * Customer's latest reservation waiting for pickup, on the checkout customer page
- * (cashier and admin). Hidden when there is none.
+ * Customer's reservations waiting for pickup, on the checkout customer page
+ * (cashier and admin). Due ones (pickup today or past) come first, flagged. Hidden when there is none.
  */
 export function CheckoutReservationPanel({ customerId }: { customerId: string }) {
-  const [reservation, setReservation] = useState<Reservation | null>(null);
+  const [reservations, setReservations] = useState<CheckoutReservation[]>([]);
 
   useEffect(() => {
     let cancelled = false;
     fetch(`/api/loyalty/customers/${customerId}/reservation`)
-      .then((res) => (res.ok ? res.json() : { reservation: null }))
+      .then((res) => (res.ok ? res.json() : { reservations: [] }))
       .then((data) => {
-        if (!cancelled) setReservation(data.reservation ?? null);
+        if (!cancelled) setReservations(data.reservations ?? []);
       })
-      .catch((err) => console.error("Erreur chargement réservation :", err));
+      .catch((err) => console.error("Erreur chargement réservations :", err));
     return () => {
       cancelled = true;
     };
   }, [customerId]);
 
-  if (!reservation) return null;
+  const handleChanged = (updated: Reservation) =>
+    setReservations((current) => current.map((r) => (r.id === updated.id ? { ...updated, due: r.due } : r)));
+
+  if (reservations.length === 0) return null;
 
   return (
-    <Card padded="lg" className="gap-5 border-primary">
+    <div className="flex flex-col gap-4">
+      {reservations.map((reservation) => (
+        <ReservationCard key={reservation.id} reservation={reservation} onChanged={handleChanged} />
+      ))}
+    </div>
+  );
+}
+
+function ReservationCard({
+  reservation,
+  onChanged,
+}: {
+  reservation: CheckoutReservation;
+  onChanged: (updated: Reservation) => void;
+}) {
+  const highlighted = reservation.due && isActiveReservation(reservation.status);
+
+  return (
+    <Card
+      padded="lg"
+      className={highlighted ? "gap-5 border-2 border-primary bg-warning-subtle shadow-primary" : "gap-5"}
+      data-due={highlighted || undefined}
+    >
+      {highlighted && (
+        <Badge variant="brand" size="lg" className="w-fit">
+          <BellRing aria-hidden className="size-4" />À remettre maintenant
+        </Badge>
+      )}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3">
           <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface-hover text-text">
@@ -56,9 +87,7 @@ export function CheckoutReservationPanel({ customerId }: { customerId: string })
 
       <ReservationLines lines={reservation.lines} totalAmount={reservation.totalAmount} />
 
-      {isActiveReservation(reservation.status) && (
-        <ReservationActions reservation={reservation} onChanged={setReservation} />
-      )}
+      {isActiveReservation(reservation.status) && <ReservationActions reservation={reservation} onChanged={onChanged} />}
     </Card>
   );
 }

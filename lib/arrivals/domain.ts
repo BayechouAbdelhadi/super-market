@@ -8,6 +8,8 @@ import {
   type ArrivalItem,
   type ArrivalPhase,
   type ArrivalStats,
+  type CheckoutReservation,
+  type Reservation,
   type ReservationLine,
   type ReservationStatus,
 } from "./types";
@@ -40,6 +42,21 @@ export function storeDay(date: Date): string {
     month: "2-digit",
     day: "2-digit",
   }).format(date);
+}
+
+/**
+ * Pending reservations for the checkout: those due (pickup day today or past) first,
+ * then the others, each group from the latest pickup day to the earliest.
+ */
+export function sortCheckoutReservations(reservations: Reservation[], now: Date): CheckoutReservation[] {
+  const today = storeDay(now);
+  return reservations
+    .map((reservation) => ({ ...reservation, due: reservation.arrival.pickupDate <= today }))
+    .sort((a, b) => {
+      if (a.due !== b.due) return a.due ? -1 : 1;
+      if (a.arrival.pickupDate !== b.arrival.pickupDate) return a.arrival.pickupDate < b.arrival.pickupDate ? 1 : -1;
+      return a.createdAt < b.createdAt ? 1 : -1;
+    });
 }
 
 type ArrivalDates = Pick<Arrival, "reservationOpensAt" | "reservationClosesAt" | "pickupDate" | "closedAt">;

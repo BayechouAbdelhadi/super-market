@@ -54,5 +54,5 @@ export interface IReservationRepository {
   /** Newest first. */
   listForCustomer(customerId: string, offset: number, limit: number): Promise<ReservationPage>;
   /** Most recent reservation still waiting for pickup, or null. */
-  findLatestActiveForCustomer(customerId: string): Promise<Reservation | null>;
+  listActiveForCustomer(customerId: string, limit: number): Promise<Reservation[]>;
 }

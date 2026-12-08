@@ -107,6 +107,11 @@ export interface Reservation {
   customer: ReservationCustomer;
 }
 
+/** A pending reservation at the checkout; `due` when its pickup day is today or already past. */
+export interface CheckoutReservation extends Reservation {
+  due: boolean;
+}
+
 export interface ReservationPage {
   items: Reservation[];
   total: number;

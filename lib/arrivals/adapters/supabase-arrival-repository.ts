@@ -415,16 +415,15 @@ export class SupabaseReservationRepository implements IReservationRepository {
     return { items: ((data ?? []) as unknown as ReservationRow[]).map(toReservation), total: count ?? 0 };
   }
 
-  async findLatestActiveForCustomer(customerId: string): Promise<Reservation | null> {
+  async listActiveForCustomer(customerId: string, limit: number): Promise<Reservation[]> {
     const { data, error } = await createAdminClient()
       .from(RESERVATIONS)
       .select(RESERVATION_COLUMNS)
       .eq("customer_id", customerId)
       .in("status", [...ACTIVE_RESERVATION_STATUSES])
       .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    check(error, "findLatestActiveForCustomer");
-    return data ? toReservation(data as unknown as ReservationRow) : null;
+      .limit(limit);
+    check(error, "listActiveForCustomer");
+    return ((data ?? []) as unknown as ReservationRow[]).map(toReservation);
   }
 }
