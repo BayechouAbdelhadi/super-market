@@ -1,15 +1,13 @@
 /**
- * Lesson 1: send one customer question to Claude and print the answer.
+ * Lesson 2: answer one customer question from the store's knowledge base.
  *
  *   npm run support:ask -- "Vous êtes ouverts dimanche ?"
  */
 import Anthropic from "@anthropic-ai/sdk";
-import {
-  SUPPORT_EFFORT,
-  SUPPORT_MAX_TOKENS,
-  SUPPORT_MODEL,
-  SUPPORT_SYSTEM_PROMPT,
-} from "../lib/support/config";
+import { askSupport, buildSystemPrompt, formatUsage } from "../lib/support/ask";
+import { SUPPORT_APP_URL } from "../lib/support/config";
+import { buildKnowledgeBase } from "../lib/support/knowledge-base";
+import { fetchStoreData } from "../lib/support/store-data";
 
 const question = process.argv.slice(2).join(" ").trim();
 if (!question) {
@@ -18,28 +16,22 @@ if (!question) {
 }
 
 async function main() {
+  const now = new Date();
+  const storeData = await fetchStoreData(SUPPORT_APP_URL);
+  const docs = buildKnowledgeBase(storeData, now);
+  const system = buildSystemPrompt(docs, storeData.store.storeName, now);
+
   // Reads ANTHROPIC_API_KEY from the environment (or an `ant auth login` profile).
-  const client = new Anthropic();
+  const answer = await askSupport(new Anthropic(), question, docs, system);
 
-  const response = await client.beta.messages.create({
-    model: SUPPORT_MODEL,
-    max_tokens: SUPPORT_MAX_TOKENS,
-    output_config: { effort: SUPPORT_EFFORT },
-    system: SUPPORT_SYSTEM_PROMPT,
-    messages: [{ role: "user", content: question }],
-    // If a safety check declines the request, let the API retry it on a suitable fallback model.
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
-  });
-
-  // The reply is a list of content blocks; we only print the text ones.
-  for (const block of response.content) {
-    if (block.type === "text") console.log(block.text);
-  }
-
+  console.log(answer.text);
   console.log("\n---");
-  console.log(`model: ${response.model} | stop_reason: ${response.stop_reason}`);
-  console.log(`tokens in: ${response.usage.input_tokens} | tokens out: ${response.usage.output_tokens}`);
+  console.log(`sources: ${answer.citations.valid.join(", ") || "none"}`);
+  if (answer.citations.unknown.length > 0) {
+    console.warn(`WARNING: cited ids not in the knowledge base: ${answer.citations.unknown.join(", ")}`);
+  }
+  console.log(`model: ${answer.model} | stop_reason: ${answer.stopReason}`);
+  console.log(formatUsage(answer.usage));
 }
 
 main().catch((error: unknown) => {

@@ -6,7 +6,7 @@ It sits next to the store app and does not change it.
 | Lesson | What it adds |
 |---|---|
 | 1 | One question in, one answer out |
-| 2 | Answers from a real FAQ / knowledge base (in progress) |
+| 2 | Answers only from the store's knowledge base, cites its sources, says when it doesn't know, caches the prompt |
 | 3 | Tools: order lookup, hand-off to a human |
 | 4 | Conversation memory and guardrails |
 | 5 | Evals: measuring answer quality |
@@ -14,11 +14,13 @@ It sits next to the store app and does not change it.
 
 ## Files
 
-- `lib/support/config.ts`: app URL to read the store data from, model, reply length cap, effort and the system prompt.
+- `lib/support/config.ts`: app URL to read the store data from, model, reply length cap, effort, time zone and the assistant's rules (`SUPPORT_INSTRUCTIONS`).
 - `lib/support/store-data.ts`: reads the live store settings (name, contact, hours, closures, loyalty rules) from the app's own API, `GET /api/settings`, and validates them with Zod.
 - `lib/support/knowledge-base.ts`: turns that data plus the departments (`lib/store`) into citable documents (`faq-2`, `contact`, `fermetures`, `rayon-surgeles`, …) and renders them as `<knowledge_base>` XML.
 - `scripts/support-knowledge-base.ts` (`npm run support:kb`): prints the `<knowledge_base>` XML and counts its tokens. Reads the live site by default; set `SUPPORT_APP_URL=http://localhost:3000` in `.env` to use `npm run dev`.
-- `scripts/ask-support.ts`: sends a question to Claude and prints the answer and token usage.
+- `lib/support/ask.ts`: builds the system prompt (knowledge base + rules as the cached block, today's date after it), sends a question, checks the cited ids.
+- `scripts/ask-support.ts` (`npm run support:ask`): answers one question and prints its sources and token usage, cache included.
+- `scripts/support-check.ts` (`npm run support:check`): runs the edge questions (in and out of the knowledge base) one after the other; from the second one, "cache read" should be above 0.
 
 ## Run it
 
@@ -30,6 +32,7 @@ It sits next to the store app and does not change it.
 
 ```bash
 npm run support:ask -- "Vous êtes ouverts le dimanche ?"
+npm run support:check
 ```
 
 Each call is billed to the Console account (a short question costs well under a cent).
