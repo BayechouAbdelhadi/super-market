@@ -5,8 +5,8 @@ It sits next to the store app and does not change it.
 
 | Lesson | What it adds |
 |---|---|
-| 1 | One question in, one answer out (this) |
-| 2 | Answers from a real FAQ / knowledge base |
+| 1 | One question in, one answer out |
+| 2 | Answers from a real FAQ / knowledge base (in progress) |
 | 3 | Tools: order lookup, hand-off to a human |
 | 4 | Conversation memory and guardrails |
 | 5 | Evals: measuring answer quality |
@@ -14,7 +14,8 @@ It sits next to the store app and does not change it.
 
 ## Files
 
-- `lib/support/config.ts`: model, reply length cap, effort and the system prompt.
+- `lib/support/config.ts`: store identity, model, reply length cap, effort and the system prompt.
+- `lib/support/knowledge-base.ts`: turns the store FAQ and departments (`lib/store`) into citable documents (`faq-2`, `rayon-surgeles`, …).
 - `scripts/ask-support.ts`: sends a question to Claude and prints the answer and token usage.
 
 ## Run it
