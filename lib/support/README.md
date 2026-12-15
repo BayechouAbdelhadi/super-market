@@ -14,9 +14,10 @@ It sits next to the store app and does not change it.
 
 ## Files
 
-- `lib/support/config.ts`: store identity, model, reply length cap, effort and the system prompt.
-- `lib/support/knowledge-base.ts`: turns the store FAQ and departments (`lib/store`) into citable documents (`faq-2`, `rayon-surgeles`, …) and renders them as `<knowledge_base>` XML.
-- `scripts/support-knowledge-base.ts` (`npm run support:kb`): prints the `<knowledge_base>` XML and counts its tokens.
+- `lib/support/config.ts`: app URL to read the store data from, model, reply length cap, effort and the system prompt.
+- `lib/support/store-data.ts`: reads the live store settings (name, contact, hours, closures, loyalty rules) from the app's own API, `GET /api/settings`, and validates them with Zod.
+- `lib/support/knowledge-base.ts`: turns that data plus the departments (`lib/store`) into citable documents (`faq-2`, `contact`, `fermetures`, `rayon-surgeles`, …) and renders them as `<knowledge_base>` XML.
+- `scripts/support-knowledge-base.ts` (`npm run support:kb`): prints the `<knowledge_base>` XML and counts its tokens. Reads the live site by default; set `SUPPORT_APP_URL=http://localhost:3000` in `.env` to use `npm run dev`.
 - `scripts/ask-support.ts`: sends a question to Claude and prints the answer and token usage.
 
 ## Run it

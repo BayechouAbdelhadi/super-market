@@ -3,14 +3,13 @@
  * Everything you might want to tweak lives here, not in the script.
  */
 
+import { PRODUCTION_APP_URL } from "../utils/app-url";
+
 /**
- * Store identity used to build the knowledge base. On the website these come from the admin settings
- * (database); the CLI course reads them from here until a later lesson connects the settings.
+ * Running app whose public API (`GET /api/settings`) the knowledge base is built from.
+ * Set SUPPORT_APP_URL=http://localhost:3000 in `.env` to read a local `npm run dev` instead of the live site.
  */
-export const SUPPORT_STORE = {
-  name: "Super Market Calais",
-  address: "205 Avenue Antoine de Saint-Exupéry, 62100 Calais",
-} as const;
+export const SUPPORT_APP_URL = process.env.SUPPORT_APP_URL?.trim() || PRODUCTION_APP_URL;
 
 /** Which Claude model answers. Check https://platform.claude.com/docs/en/about-claude/models for the latest ids. */
 export const SUPPORT_MODEL = "claude-opus-5-5";
