@@ -5,8 +5,8 @@ It sits next to the store app and does not change it.
 
 | Lesson | What it adds |
 |---|---|
-| 1 | One question in, one answer out (this) |
-| 2 | Answers from a real FAQ / knowledge base |
+| 1 | One question in, one answer out |
+| 2 | Answers from a real FAQ / knowledge base (in progress) |
 | 3 | Tools: order lookup, hand-off to a human |
 | 4 | Conversation memory and guardrails |
 | 5 | Evals: measuring answer quality |
@@ -14,7 +14,10 @@ It sits next to the store app and does not change it.
 
 ## Files
 
-- `lib/support/config.ts`: model, reply length cap, effort and the system prompt.
+- `lib/support/config.ts`: app URL to read the store data from, model, reply length cap, effort and the system prompt.
+- `lib/support/store-data.ts`: reads the live store settings (name, contact, hours, closures, loyalty rules) from the app's own API, `GET /api/settings`, and validates them with Zod.
+- `lib/support/knowledge-base.ts`: turns that data plus the departments (`lib/store`) into citable documents (`faq-2`, `contact`, `fermetures`, `rayon-surgeles`, …) and renders them as `<knowledge_base>` XML.
+- `scripts/support-knowledge-base.ts` (`npm run support:kb`): prints the `<knowledge_base>` XML and counts its tokens. Reads the live site by default; set `SUPPORT_APP_URL=http://localhost:3000` in `.env` to use `npm run dev`.
 - `scripts/ask-support.ts`: sends a question to Claude and prints the answer and token usage.
 
 ## Run it

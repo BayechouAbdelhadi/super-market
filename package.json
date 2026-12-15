@@ -11,7 +11,8 @@
         "create-vps-key": "bash ./create-vps-key.sh super-market",
         "fb:posts": "node scripts/get-facebook-posts.mjs",
         "theme:schema": "tsx scripts/generate-theme-schema.ts",
-        "support:ask": "tsx --env-file-if-exists=.env scripts/ask-support.ts"
+        "support:ask": "tsx --env-file-if-exists=.env scripts/ask-support.ts",
+        "support:kb": "tsx --env-file-if-exists=.env scripts/support-knowledge-base.ts"
     },
     "dependencies": {
         "@anthropic-ai/sdk": "^1.21.0",
