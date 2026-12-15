@@ -10,9 +10,11 @@
         "test": "vitest run",
         "create-vps-key": "bash ./create-vps-key.sh super-market",
         "fb:posts": "node scripts/get-facebook-posts.mjs",
-        "theme:schema": "tsx scripts/generate-theme-schema.ts"
+        "theme:schema": "tsx scripts/generate-theme-schema.ts",
+        "support:ask": "tsx --env-file-if-exists=.env scripts/ask-support.ts"
     },
     "dependencies": {
+        "@anthropic-ai/sdk": "^1.21.0",
         "@base-ui/react": "^1.8.0",
         "@supabase/ssr": "^0.12.7",
         "@supabase/supabase-js": "^2.117.2",
