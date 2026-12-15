@@ -48,3 +48,23 @@ export function buildKnowledgeBase(): KnowledgeDocument[] {
 
   return [...faqDocuments("faq", storeFaq), ...departments];
 }
+
+/** Escapes the characters that would break the XML structure (`&`, `<`, `>`, `"`). */
+function escapeXml(value: string): string {
+  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+/**
+ * Renders the documents as the `<knowledge_base>` block of the system prompt: one `<document>` per entry,
+ * its `id` as an attribute so Claude can cite it. Same input → byte-for-byte same output (needed for caching).
+ */
+export function formatKnowledgeBase(docs: KnowledgeDocument[]): string {
+  const documents = docs.map(
+    (doc) =>
+      `  <document id="${escapeXml(doc.id)}">\n` +
+      `    <title>${escapeXml(doc.title)}</title>\n` +
+      `    <text>${escapeXml(doc.text)}</text>\n` +
+      `  </document>`
+  );
+  return `<knowledge_base>\n${documents.join("\n")}\n</knowledge_base>`;
+}

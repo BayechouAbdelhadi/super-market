@@ -15,7 +15,8 @@ It sits next to the store app and does not change it.
 ## Files
 
 - `lib/support/config.ts`: store identity, model, reply length cap, effort and the system prompt.
-- `lib/support/knowledge-base.ts`: turns the store FAQ and departments (`lib/store`) into citable documents (`faq-2`, `rayon-surgeles`, …).
+- `lib/support/knowledge-base.ts`: turns the store FAQ and departments (`lib/store`) into citable documents (`faq-2`, `rayon-surgeles`, …) and renders them as `<knowledge_base>` XML.
+- `scripts/support-knowledge-base.ts` (`npm run support:kb`): prints the `<knowledge_base>` XML and counts its tokens.
 - `scripts/ask-support.ts`: sends a question to Claude and prints the answer and token usage.
 
 ## Run it
