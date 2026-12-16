@@ -22,8 +22,12 @@ It sits next to the store app and does not change it.
 - `scripts/ask-support.ts` (`npm run support:ask`): answers one question and prints its sources and token usage, cache included.
 - `scripts/support-check.ts` (`npm run support:check`): runs the edge questions (in and out of the knowledge base) one after the other; from the second one, "cache read" should be above 0.
 - `lib/support/tools/check-opening.ts`: lesson 3's first tool, `check_opening`. A pure `checkOpening(date, hours)` plus the tool Claude sees, defined with Zod (`betaZodTool`); a bad or out-of-range date comes back to Claude as an error result (`ToolError`).
-- `lib/support/agent.ts`: the agent. `buildSupportTools()` binds the tools to the live store data; `runSupportAgent()` lets the SDK's tool runner drive the loop (call, run tools, send results, repeat), capped at `SUPPORT_MAX_TOOL_ROUNDS`, then checks the final `stop_reason` and logs every tool call.
-- `scripts/support-agent.ts` (`npm run support:agent`): answers one question with tools and prints each tool call and its result.
+- `lib/support/tools/list-arrivals.ts`: tool `list_arrivals`, the live chicken arrivals (units left, price, pickup day, link to reserve), read from the app's public route `GET /api/arrivals` (`app/api/arrivals/route.ts`, projection in `lib/arrivals/public.ts`).
+- `lib/support/tools/escalate-to-human.ts`: tool `escalate_to_human`, the only action. Asks a yes/no confirmation inside its `run`, then creates a hand-off ticket through the `HandoffQueue` port (`lib/support/handoff/`); idempotent per tool call. The CLI's adapter writes `.support/handoffs.jsonl` (git-ignored).
+- `lib/support/agent.ts`: the agent. `prepareSupportAgent()` builds the knowledge base, the system prompt with `SUPPORT_TOOL_RULES` and the three tools; `runSupportAgent()` lets the SDK's tool runner drive the loop (call, run tools, send results, repeat), capped at `SUPPORT_MAX_TOOL_ROUNDS`, then checks the final `stop_reason`, logs every tool call and returns the conversation so a chat can continue.
+- `lib/support/scenarios.ts`: customer messages with the tools a correct agent must and must not call, and `gradeScenario()`.
+- `scripts/support-agent.ts` (`npm run support:agent`): answers one question with tools and prints each tool call, the answer, its sources and usage. A hand-off asks you to confirm in the terminal.
+- `scripts/support-agent-check.ts` (`npm run support:agent-check`): runs every scenario against the real model and prints PASS/FAIL with the tools used.
 
 ## Run it
 
@@ -37,6 +41,10 @@ It sits next to the store app and does not change it.
 npm run support:ask -- "Vous êtes ouverts le dimanche ?"
 npm run support:check
 npm run support:agent -- "Vous êtes ouverts le 26 décembre ?"
+npm run support:agent -- "Il reste du poulet ?"
+npm run support:agent-check
 ```
+
+`list_arrivals` needs the arrivals feature on in the app you point at (`ARRIVALS_CUSTOMER_ENABLED=true`); otherwise it answers that no arrival is announced.
 
 Each call is billed to the Console account (a short question costs well under a cent).

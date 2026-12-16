@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import Anthropic from "@anthropic-ai/sdk";
-import { runSupportAgent } from "@/lib/support/agent";
-import { SUPPORT_MAX_TOOL_ROUNDS } from "@/lib/support/config";
+import { checkAgentCitations, prepareSupportAgent, runSupportAgent } from "@/lib/support/agent";
+import { SUPPORT_MAX_TOOL_ROUNDS, SUPPORT_TOOL_RULES } from "@/lib/support/config";
+import { MemoryHandoffQueue } from "@/lib/support/handoff/file-queue";
+import { DEFAULT_APP_SETTINGS } from "@/lib/settings/types";
 import { checkOpeningTool } from "@/lib/support/tools/check-opening";
 import type { OpeningHours } from "@/lib/store/opening-hours";
 
@@ -85,5 +87,47 @@ describe("runSupportAgent", () => {
     expect(answer.outcome).toBe("round_limit");
     expect(requests).toHaveLength(SUPPORT_MAX_TOOL_ROUNDS);
     expect(answer.toolCalls).toHaveLength(SUPPORT_MAX_TOOL_ROUNDS - 1);
+    // The unanswered turn is dropped, so the next question doesn't send a tool_use without its result.
+    expect(answer.messages).toEqual([]);
+  });
+
+  it("returns the whole conversation, tool round included, to continue the chat", async () => {
+    const { client, requests } = scriptedClient([
+      reply("tool_use", [askDate("toolu_1", "2026-12-25")]),
+      reply("end_turn", [{ type: "text", text: "Fermé le 25 [check_opening]." }]),
+      reply("end_turn", [{ type: "text", text: "De rien !" }]),
+    ]);
+
+    const first = await runSupportAgent(client, "Ouvert le 25 ?", system, tools);
+    expect(first.messages.map((m) => m.role)).toEqual(["user", "assistant", "user", "assistant"]);
+
+    await runSupportAgent(client, [...first.messages, { role: "user", content: "Merci" }], system, tools);
+    expect(requests[2].messages).toHaveLength(5);
+  });
+});
+
+describe("prepareSupportAgent", () => {
+  const prepared = prepareSupportAgent({
+    storeData: { store: DEFAULT_APP_SETTINGS.store, hours: DEFAULT_APP_SETTINGS.hours, loyalty: DEFAULT_APP_SETTINGS.loyalty },
+    now: new Date("2026-12-15T09:00:00Z"),
+    appUrl: "https://shop.test",
+    handoffQueue: new MemoryHandoffQueue(),
+    confirm: async () => false,
+  });
+
+  it("gives two read-only tools and one action tool", () => {
+    expect(prepared.tools.map((tool) => tool.name)).toEqual(["check_opening", "list_arrivals", "escalate_to_human"]);
+  });
+
+  it("puts the tool rules in the cached block, after the knowledge base", () => {
+    const [cached] = prepared.system;
+    expect(cached.cache_control).toEqual({ type: "ephemeral" });
+    expect(cached.text.endsWith(SUPPORT_TOOL_RULES)).toBe(true);
+  });
+
+  it("accepts tool names as citations, and still flags invented ids", () => {
+    const check = checkAgentCitations("Fermé [check_opening]. Voir [faq-1] et [promo-9].", prepared.docs, prepared.tools);
+    expect(check.valid).toEqual(["check_opening", "faq-1"]);
+    expect(check.unknown).toEqual(["promo-9"]);
   });
 });

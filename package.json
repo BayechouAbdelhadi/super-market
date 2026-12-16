@@ -14,7 +14,8 @@
         "support:ask": "tsx --env-file-if-exists=.env scripts/ask-support.ts",
         "support:kb": "tsx --env-file-if-exists=.env scripts/support-knowledge-base.ts",
         "support:check": "tsx --env-file-if-exists=.env scripts/support-check.ts",
-        "support:agent": "tsx --env-file-if-exists=.env scripts/support-agent.ts"
+        "support:agent": "tsx --env-file-if-exists=.env scripts/support-agent.ts",
+        "support:agent-check": "tsx --env-file-if-exists=.env scripts/support-agent-check.ts"
     },
     "dependencies": {
         "@anthropic-ai/sdk": "^1.21.0",
