@@ -7,7 +7,7 @@ It sits next to the store app and does not change it.
 |---|---|
 | 1 | One question in, one answer out |
 | 2 | Answers only from the store's knowledge base, cites its sources, says when it doesn't know, caches the prompt |
-| 3 | Tools: order lookup, hand-off to a human |
+| 3 | Tools and the agent loop: opening check, live arrivals, hand-off to a human |
 | 4 | Conversation memory and guardrails |
 | 5 | Evals: measuring answer quality |
 | 6 | Deploy |
@@ -21,6 +21,9 @@ It sits next to the store app and does not change it.
 - `lib/support/ask.ts`: builds the system prompt (knowledge base + rules as the cached block, today's date after it), sends a question, checks the cited ids.
 - `scripts/ask-support.ts` (`npm run support:ask`): answers one question and prints its sources and token usage, cache included.
 - `scripts/support-check.ts` (`npm run support:check`): runs the edge questions (in and out of the knowledge base) one after the other; from the second one, "cache read" should be above 0.
+- `lib/support/tools/check-opening.ts`: lesson 3's first tool, `check_opening`. A pure `checkOpening(date, hours)` plus the tool Claude sees, defined with Zod (`betaZodTool`); a bad or out-of-range date comes back to Claude as an error result (`ToolError`).
+- `lib/support/agent.ts`: the agent. `buildSupportTools()` binds the tools to the live store data; `runSupportAgent()` lets the SDK's tool runner drive the loop (call, run tools, send results, repeat), capped at `SUPPORT_MAX_TOOL_ROUNDS`, then checks the final `stop_reason` and logs every tool call.
+- `scripts/support-agent.ts` (`npm run support:agent`): answers one question with tools and prints each tool call and its result.
 
 ## Run it
 
@@ -33,6 +36,7 @@ It sits next to the store app and does not change it.
 ```bash
 npm run support:ask -- "Vous êtes ouverts le dimanche ?"
 npm run support:check
+npm run support:agent -- "Vous êtes ouverts le 26 décembre ?"
 ```
 
 Each call is billed to the Console account (a short question costs well under a cent).

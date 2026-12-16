@@ -30,6 +30,15 @@ export const SUPPORT_EFFORT = "low";
 export const SUPPORT_TIME_ZONE = "Europe/Paris";
 
 /**
+ * Lesson 3: most API calls one question may take in the tool loop (one call per round of tool use, plus the
+ * final answer). Stops a model that keeps calling tools from looping, and billing, forever.
+ */
+export const SUPPORT_MAX_TOOL_ROUNDS = 5;
+
+/** Lesson 3: how far ahead `check_opening` answers. Further than that, the schedule may still change. */
+export const SUPPORT_OPENING_LOOKAHEAD_DAYS = 90;
+
+/**
  * The rules the assistant follows, placed after the knowledge base in the system prompt.
  * `{storeName}` is replaced with the name from the store settings. The facts themselves are no longer
  * here: they come from the knowledge base (lib/support/knowledge-base.ts).
