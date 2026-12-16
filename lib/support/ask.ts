@@ -19,12 +19,20 @@ type SystemBlock = Anthropic.Beta.Messages.BetaTextBlockParam;
  * 1. knowledge base + rules, the same bytes on every call, marked as the cache breakpoint;
  * 2. today's date, which changes, so it sits after the breakpoint and never invalidates the cache.
  */
-export function buildSystemPrompt(docs: KnowledgeDocument[], storeName: string, now: Date): SystemBlock[] {
+export function buildSystemPrompt(
+  docs: KnowledgeDocument[],
+  storeName: string,
+  now: Date,
+  /** Extra stable rules appended to the cached block, e.g. lesson 3's SUPPORT_TOOL_RULES. */
+  extraRules = ""
+): SystemBlock[] {
   const today = new Intl.DateTimeFormat("fr-FR", { dateStyle: "full", timeZone: SUPPORT_TIME_ZONE }).format(now);
   return [
     {
       type: "text",
-      text: `${formatKnowledgeBase(docs)}\n\n${SUPPORT_INSTRUCTIONS.replace("{storeName}", storeName)}`,
+      text: [formatKnowledgeBase(docs), SUPPORT_INSTRUCTIONS.replace("{storeName}", storeName), extraRules]
+        .filter(Boolean)
+        .join("\n\n"),
       cache_control: { type: "ephemeral" },
     },
     { type: "text", text: `Nous sommes le ${today}.` },
@@ -42,7 +50,7 @@ export interface CitationCheck {
 export function checkCitations(answer: string, docs: KnowledgeDocument[]): CitationCheck {
   const known = new Set(docs.map((doc) => doc.id));
   const cited = new Set<string>();
-  for (const match of answer.matchAll(/\[([a-z0-9-]+(?:\s*,\s*[a-z0-9-]+)*)\]/gi)) {
+  for (const match of answer.matchAll(/\[([a-z0-9_-]+(?:\s*,\s*[a-z0-9_-]+)*)\]/gi)) {
     for (const id of match[1].split(",")) cited.add(id.trim());
   }
   const ids = [...cited];

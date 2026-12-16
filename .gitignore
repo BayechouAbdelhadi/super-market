@@ -51,3 +51,6 @@ scripts/change-admin-password.mjs
 /graphify-out/
 # Playwright CLI output (may contain credentials)
 .playwright-cli/
+
+# support assistant (course): local hand-off queue
+/.support/
